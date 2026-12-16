@@ -3,7 +3,9 @@
 Mega-RV is a game engine that uses MegaColor to bring games like Doom and
 Duke Nukem 3D to the Sega Mega Drive with a Mega EverDrive PRO.
 
-![Doom running on the Sega Mega Drive with Mega-RV](doom.png)
+<p align="center">
+  <img src="doom.png" alt="Doom running on the Sega Mega Drive with Mega-RV">
+</p>
 
 ## Play from an SD card
 
