@@ -1,0 +1,45 @@
+#include "platform.h"
+#include <string.h>
+
+#ifdef MEGA_L1
+#define SAMPLES ((uint8_t*)0x11068000)
+#else
+#define SAMPLES ((uint8_t*)0x81068000)
+#endif
+#define SOUND (*(volatile uint32_t*)0x10000010)
+#define MUSIC (*(volatile uint32_t*)0x10000014)
+#define GAIN (*(volatile uint32_t*)0x10000018)
+static int handles[3],serial;
+
+int pcm_play(const uint8_t *p,unsigned len,int vol)
+{
+    if (!len) return -1;
+    if(len>16384) len=16384;
+    unsigned playing=SOUND;
+    unsigned ch=0;
+    while(ch<3 && (playing&(1u<<ch))) ch++;
+    if(ch==3) ch=0;
+    SOUND=ch<<24;
+    memcpy(SAMPLES+(ch<<14),p,len);
+    handles[ch]=(++serial<<2)|ch;
+    SOUND=(ch<<24)|((vol&15)<<16)|len;
+    return handles[ch];
+}
+int pcm_playing(int h)
+{
+    return h>0 && (h&3)<3 && handles[h&3]==h && (SOUND&(1<<(h&3)));
+}
+void pcm_stop(int h) {if(pcm_playing(h)) SOUND=(unsigned)(h&3)<<24;}
+void pcm_volume(int h,int vol)
+{
+    if(pcm_playing(h)) SOUND=0x80000000u|((unsigned)(h&3)<<24)|((vol&15)<<16);
+}
+
+void music_volume(int n) {GAIN=n>15?15:n;}
+void music_pause(void) {MUSIC=4;}
+void music_resume(void) {MUSIC=8;}
+void music_stop(void) {MUSIC=0;}
+void music_start(int loop) {MUSIC=loop?3:1;}
+void opl_write(unsigned addr,unsigned data) {MUSIC=0x80000000u|(addr<<8)|(data&255);}
+void opl_delay(unsigned ticks) {MUSIC=0x80020000u|ticks;}
+unsigned opl_pending(void) {return SOUND>>16;}

@@ -1,0 +1,64 @@
+# Mega-RV
+
+A platform demo for Mega Drive video, controller input, PCM and OPL2 audio.
+Requires a Mega EverDrive PRO.
+
+## Run from SD
+
+Copy the entire [dist/engine](../dist/engine/) folder to the SD card.
+Keep `mega-rv.md` and `mapper.rbf` together.
+No additional files are required. A plays a PCM sample, B plays a note,
+C changes colors and START returns to the cartridge menu.
+
+Select `mega-rv.md` in the cartridge menu.
+
+## Build on Windows
+
+Install Python 3.9 or later, [xPack RISC-V GCC 15.2.0-1](https://github.com/xpack-dev-tools/riscv-none-elf-gcc-xpack/releases),
+M68K GCC 3.4.6 and Quartus Prime Lite 20.1 with device support for the Mega EverDrive PRO.
+The generated CPU Verilog is included. The build works offline.
+
+**Before building, update the absolute paths in [config.ini](config.ini)**
+to match your installation. The defaults point to the author's PC.
+Set these entries under `[tools]` to directories, without surrounding quotes.
+
+| Key | Directory contents |
+|---|---|
+| `RISCV` | `riscv-none-elf-gcc.exe` and the matching RISC-V binutils |
+| `M68K` | 68000 versions of `as.exe`, `ld.exe` and `objcopy.exe` |
+| `QUARTUS` | Quartus `bin64` with `quartus_sh.exe` and `quartus_sta.exe` |
+
+`[project] NAME` sets the ROM filename without its extension and the title.
+Run `python build.py` from this directory. The first build compiles the FPGA
+design and checks pin assignments and timing. Local builds write to `bin/` and leave `dist/` unchanged.
+Use `python build.py --rom-only` to keep the current mapper or
+`python build.py --fpga` to force a new Quartus build.
+
+`src/game` contains the application, `src/platform` the RISC-V startup code
+and drivers, `src/m68k` the 68000 code and resources, and `src/rtl` the FPGA design.
+The Python scripts use `scripts/sram.tcl` for TimeQuest memory checks.
+
+## Run over USB
+
+First run `python build.py` to create the ROM and `mapper.rbf` in this project's
+`bin/` directory. USB launch requires both files there. After the first full
+build, `python build.py --rom-only` reuses the existing mapper.
+
+Connect one matching cartridge and wait for SD writes to finish.
+Run `python run_app.py` from this directory to hard-reset the cartridge and
+upload the local pair. Add `--dry-run` to preview the command offline.
+
+Keep `[tools] EDLINK = edlink/edlink.py` to use the bundled launcher.
+It runs `edlink.exe` directly on Windows. On Linux and macOS install Mono
+and use `python3 run_app.py`. The default `[edlink] PROTOCOL_ID = 0x05`
+selects the device family for automatic port discovery.
+
+## Licenses and upstream projects
+
+- Original Mega-RV code © 2026 krikzz — [MIT](LICENSE). Third-party code and adaptations retain their respective licenses.
+- [Mega EverDrive](https://github.com/krikzz/mega-ed-pub) — pin assignments, MegaColor and resources, [MIT](LICENSE).
+- [edlink](https://github.com/krikzz/edlink) — bundled executable and Python launcher, [MIT](LICENSE). The launcher looks for the executable in its own directory.
+- [VexiiRiscv](https://github.com/SpinalHDL/VexiiRiscv/tree/ad3a0bfc8eba43e1ceaf98558c8855a7c605ec40) — [MIT](src/rtl/cpu/LICENSE). Generated with [SpinalHDL](https://github.com/SpinalHDL/SpinalHDL/tree/d6adb711fdbb1bdb6c8a3db3ee3c836ac42cc40).
+- The mapper includes Greg Taylor's [opl2_fpga](https://github.com/gtaylormb/opl2_fpga/tree/e1abf4b83052be781d74b2e3e4c76bc641d7328e/fpga/modules), [LGPL 3.0 or later](src/rtl/opl2/COPYING.LESSER) and [GPL 3.0](src/rtl/opl2/COPYING). Mega-RV adapted clocking and memory for the cartridge on 2026-12-16. To replace the synthesizer, edit `src/rtl/opl2` and run `python build.py --fpga`.
+- The envelope and phase modules credit [Nuked OPL3](https://github.com/nukeykt/Nuked-OPL3) (© 2013–2020 Nuke.YKT). Its [C implementation](https://github.com/nukeykt/Nuked-OPL3/blob/master/opl3.c) uses LGPL 2.1 or later. This project ships the SystemVerilog modules under LGPL 3.0 or later.
+- ROM libraries — [Newlib and libgloss](https://sourceware.org/newlib/) ([Newlib](src/platform/COPYING.NEWLIB), [libgloss](src/platform/COPYING.LIBGLOSS)), [libgcc](https://github.com/gcc-mirror/gcc) ([GPL 3.0](src/rtl/opl2/COPYING) with the [GCC Runtime Library Exception](src/platform/COPYING.RUNTIME)).
